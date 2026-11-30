@@ -1,0 +1,61 @@
+{
+    "status": "success",
+    "totalScore": 25.0,
+    "maxScore": 36,
+    "verdict": "Excellent Match",
+    "ashtakoota": [
+        {
+            "koot": "Varna",
+            "max": 1,
+            "obtained": 0.0,
+            "area": "Work & Spiritual Compatibility"
+        },
+        {
+            "koot": "Vashya",
+            "max": 2,
+            "obtained": 1.0,
+            "area": "Mutual Attraction & Control"
+        },
+        {
+            "koot": "Tara",
+            "max": 3,
+            "obtained": 3.0,
+            "area": "Destiny & Health"
+        },
+        {
+            "koot": "Yoni",
+            "max": 4,
+            "obtained": 2.0,
+            "area": "Intimacy & Nature"
+        },
+        {
+            "koot": "Graha Maitri",
+            "max": 5,
+            "obtained": 5.0,
+            "area": "Mental & Friendship Compatibility"
+        },
+        {
+            "koot": "Gana",
+            "max": 6,
+            "obtained": 6.0,
+            "area": "Temperament & Behavior"
+        },
+        {
+            "koot": "Bhakoot",
+            "max": 7,
+            "obtained": 0.0,
+            "area": "Love, Family & Wealth"
+        },
+        {
+            "koot": "Nadi",
+            "max": 8,
+            "obtained": 8.0,
+            "area": "Progeny & Genetic Compatibility"
+        }
+    ],
+    "manglikComparison": {
+        "boyManglik": false,
+        "girlManglik": false,
+        "compatible": true
+    }
+}

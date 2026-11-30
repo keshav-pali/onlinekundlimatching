@@ -1,0 +1,100 @@
+{
+    "status": "success",
+    "profile": {
+        "name": "Rahul Sharma",
+        "dob": "1998-08-15",
+        "time": "10:30:00",
+        "place": "New Delhi, India",
+        "latitude": 28.6139,
+        "longitude": 77.209,
+        "timezone": "Asia/Kolkata"
+    },
+    "basicDetails": {
+        "lagna": "Virgo",
+        "lagnaDegree": 28.65,
+        "rashi": "Taurus",
+        "nakshatra": "Krittika",
+        "nakshatraPada": 3
+    },
+    "planets": [
+        {
+            "name": "Sun",
+            "sign": "Cancer",
+            "house": 11,
+            "degree": 28.35,
+            "nakshatra": "Ashlesha",
+            "isRetrograde": false
+        },
+        {
+            "name": "Moon",
+            "sign": "Taurus",
+            "house": 9,
+            "degree": 3.38,
+            "nakshatra": "Krittika",
+            "isRetrograde": false
+        },
+        {
+            "name": "Mars",
+            "sign": "Cancer",
+            "house": 11,
+            "degree": 2.55,
+            "nakshatra": "Punarvasu",
+            "isRetrograde": false
+        },
+        {
+            "name": "Mercury",
+            "sign": "Cancer",
+            "house": 11,
+            "degree": 26.19,
+            "nakshatra": "Ashlesha",
+            "isRetrograde": true
+        },
+        {
+            "name": "Jupiter",
+            "sign": "Pisces",
+            "house": 7,
+            "degree": 2.96,
+            "nakshatra": "Purva Bhadrapada",
+            "isRetrograde": true
+        },
+        {
+            "name": "Venus",
+            "sign": "Cancer",
+            "house": 11,
+            "degree": 8.39,
+            "nakshatra": "Pushya",
+            "isRetrograde": false
+        },
+        {
+            "name": "Saturn",
+            "sign": "Aries",
+            "house": 8,
+            "degree": 9.79,
+            "nakshatra": "Ashwini",
+            "isRetrograde": false
+        },
+        {
+            "name": "Rahu",
+            "sign": "Leo",
+            "house": 12,
+            "degree": 7.91,
+            "nakshatra": "Magha",
+            "isRetrograde": true
+        },
+        {
+            "name": "Ketu",
+            "sign": "Aquarius",
+            "house": 6,
+            "degree": 7.91,
+            "nakshatra": "Shatabhisha",
+            "isRetrograde": true
+        }
+    ],
+    "dosha": {
+        "manglik": {
+            "isPresent": false,
+            "marsHouse": 11,
+            "description": "Mars is placed in House 11."
+        }
+    }
+}
