@@ -1,17 +1,34 @@
 "use client";
 
 import React, { useState } from "react";
-import { Calendar, Sun, Moon, Clock, AlertCircle, Sparkles } from "lucide-react";
+import { Calendar, Sun, AlertCircle, Sparkles, Loader2 } from "lucide-react";
 import mockPanchang from "@/data/mockPanchang.json";
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 export default function PanchangPage() {
   const [date, setDate] = useState(mockPanchang.date);
   const [place, setPlace] = useState(mockPanchang.place);
   const [panchang, setPanchang] = useState(mockPanchang);
+  const [loading, setLoading] = useState(false);
 
-  const handleUpdate = (e: React.FormEvent) => {
+  const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
-    setPanchang({ ...panchang, date, place });
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_URL}/api/panchang`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ date, place }),
+      });
+      if (!res.ok) throw new Error("API failed");
+      const liveData = await res.json();
+      setPanchang(liveData);
+    } catch {
+      setPanchang({ ...panchang, date, place });
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -31,27 +48,14 @@ export default function PanchangPage() {
       <form onSubmit={handleUpdate} className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm mb-8 flex flex-col sm:flex-row gap-4 items-end">
         <div className="flex-1 w-full">
           <label className="block text-xs font-semibold text-slate-600 uppercase mb-1">Select Date</label>
-          <input
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
-          />
+          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
         </div>
         <div className="flex-1 w-full">
           <label className="block text-xs font-semibold text-slate-600 uppercase mb-1">Location</label>
-          <input
-            type="text"
-            value={place}
-            onChange={(e) => setPlace(e.target.value)}
-            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
-          />
+          <input type="text" value={place} onChange={(e) => setPlace(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
         </div>
-        <button
-          type="submit"
-          className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm cursor-pointer"
-        >
-          Get Panchang
+        <button type="submit" disabled={loading} className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer">
+          {loading ? <><Loader2 className="w-4 h-4 animate-spin" /> Loading...</> : "Get Panchang"}
         </button>
       </form>
 
@@ -62,9 +66,7 @@ export default function PanchangPage() {
               <h2 className="text-xl font-bold text-slate-900">{panchang.place}</h2>
               <p className="text-xs text-slate-500">{panchang.date} • {panchang.vara}</p>
             </div>
-            <span className="px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
-              {panchang.paksha}
-            </span>
+            <span className="px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">{panchang.paksha}</span>
           </div>
 
           <div className="grid sm:grid-cols-2 gap-4 text-sm">

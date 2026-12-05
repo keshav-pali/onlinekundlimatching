@@ -1,9 +1,11 @@
 node_modules/
+frontend/node_modules/
+backend/node_modules/
 .next/
-out/
+frontend/.next/
 .env
-.env*.local
-astro-engine/python-fallback/venv/
-astro-engine/VedAstro/
-__pycache__/
-*.DS_Store
+.env.local
+frontend/.env.local
+backend/.env
+.DS_Store
+*.log

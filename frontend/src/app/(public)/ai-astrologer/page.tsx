@@ -4,6 +4,8 @@ import React, { useState } from "react";
 import { Bot, Send, User, Sparkles } from "lucide-react";
 import mockKundli from "@/data/mockKundli.json";
 
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+
 interface Message {
   role: "assistant" | "user";
   text: string;
@@ -23,22 +25,36 @@ export default function AiAstrologerPage() {
     },
   ]);
   const [input, setInput] = useState("");
+  const [sending, setSending] = useState(false);
 
-  const sendMessage = (textToSend: string) => {
-    if (!textToSend.trim()) return;
+  const sendMessage = async (textToSend: string) => {
+    if (!textToSend.trim() || sending) return;
     const userMsg: Message = { role: "user", text: textToSend };
-    const botReply: Message = {
-      role: "assistant",
-      text: `Based on your ${mockKundli.basicDetails.lagna} Lagna chart where Jupiter is placed in the 7th house (Pisces) and Mars is in the 11th house (Non-Manglik), this period favors steady partnerships and long-term gains. (Live LLM API will connect here in backend integration).`,
-    };
-    setMessages((prev) => [...prev, userMsg, botReply]);
+    setMessages((prev) => [...prev, userMsg]);
     setInput("");
+    setSending(true);
+
+    try {
+      const res = await fetch(`${API_URL}/api/ai/chat`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: textToSend, kundli: mockKundli }),
+      });
+      const data = await res.json();
+      setMessages((prev) => [...prev, { role: "assistant", text: data.reply }]);
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        { role: "assistant", text: "Unable to reach backend server right now. Please ensure Express is running on port 5000." },
+      ]);
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
     <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
       <div className="grid md:grid-cols-12 gap-6 bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden min-h-[600px]">
-        {/* Active Birth Profile Sidebar */}
         <aside className="md:col-span-4 bg-slate-50 border-r border-slate-200 p-5 flex flex-col justify-between">
           <div className="space-y-4">
             <div className="flex items-center gap-2 text-indigo-700 font-bold">
@@ -74,12 +90,9 @@ export default function AiAstrologerPage() {
             </div>
           </div>
 
-          <p className="text-[11px] text-slate-400 mt-4">
-            Grounded in Swiss Ephemeris planetary degrees.
-          </p>
+          <p className="text-[11px] text-slate-400 mt-4">Grounded in Swiss Ephemeris planetary degrees.</p>
         </aside>
 
-        {/* Chat Window */}
         <section className="md:col-span-8 flex flex-col h-[600px]">
           <div className="flex-1 p-5 overflow-y-auto space-y-4">
             {messages.map((m, idx) => (
@@ -121,10 +134,7 @@ export default function AiAstrologerPage() {
               placeholder="Ask about career, marriage, compatibility, or dasha..."
               className="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
-            <button
-              type="submit"
-              className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-1.5 text-sm font-semibold cursor-pointer"
-            >
+            <button type="submit" disabled={sending} className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-1.5 text-sm font-semibold cursor-pointer">
               <Send className="w-4 h-4" /> Send
             </button>
           </form>
