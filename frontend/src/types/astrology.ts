@@ -4,7 +4,7 @@ export interface PlanetPosition {
   house: number;
   degree: number;
   nakshatra: string;
-  isRetrograde: boolean;
+  isRetrograde?: boolean;
 }
 
 export interface KundliResponse {

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -49,7 +49,7 @@ const RAIL_ITEMS = [
   { href: "/blog", label: "Vedic Blog", icon: FileText },
 ];
 
-export default function Navbar() {
+function NavbarContent() {
   const pathname = usePathname();
   const { profile, kundli, savedPeople, savePerson, selectPerson, removePerson } = useKundli();
   const [expanded, setExpanded] = useState(false);
@@ -97,12 +97,13 @@ export default function Navbar() {
     savePerson(
       {
         name: newName.trim(),
+        gender: newRelation === "Partner" ? "Female" : "Male",
         dob: newDob,
         time: newTime,
         place: newPlace,
         latitude: 28.6139,
         longitude: 77.209,
-        timezone: 5.5,
+        timezone: "5.5",
       },
       newRelation
     );
@@ -424,5 +425,14 @@ export default function Navbar() {
         </div>
       )}
     </>
+  );
+}
+
+
+export default function Navbar() {
+  return (
+    <Suspense fallback={null}>
+      <NavbarContent />
+    </Suspense>
   );
 }

@@ -75,12 +75,13 @@ interface KundliContextType {
 
 const DEFAULT_PROFILE: BirthFormPayload = {
   name: mockKundli.profile.name,
+  gender: "Male",
   dob: mockKundli.profile.dob,
   time: mockKundli.profile.time,
   place: mockKundli.profile.place,
   latitude: 28.6139,
   longitude: 77.209,
-  timezone: 5.5,
+  timezone: "5.5",
 };
 
 const INITIAL_PEOPLE: SavedPerson[] = [
@@ -93,12 +94,13 @@ const INITIAL_PEOPLE: SavedPerson[] = [
     id: "sample-partner",
     relation: "Partner",
     name: "Ananya Sharma",
+    gender: "Female",
     dob: "2001-05-18",
     time: "14:20",
     place: "Mumbai, Maharashtra, India",
     latitude: 19.076,
     longitude: 72.8777,
-    timezone: 5.5,
+    timezone: "5.5",
   },
 ];
 

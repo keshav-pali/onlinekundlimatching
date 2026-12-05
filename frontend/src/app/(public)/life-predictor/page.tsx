@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Clock, TrendingUp, Sparkles } from "lucide-react";
 import { useKundli } from "@/context/KundliContext";
 
@@ -25,7 +25,10 @@ export default function LifePredictorPage() {
   const { kundli } = useKundli();
   const [focusArea, setFocusArea] = useState<"career" | "love" | "wealth">("career");
   const birthYear = parseInt((kundli.profile.dob || "2000-01-01").split("-")[0], 10) || 2000;
-  const currentYear = new Date().getFullYear();
+  const [currentYear, setCurrentYear] = useState<number>(2026);
+  useEffect(() => {
+    setCurrentYear(new Date().getFullYear());
+  }, []);
 
   let cursorYear = birthYear;
   const timeline = SEQUENCE.map((planet) => {

@@ -1,12 +1,12 @@
 "use client";
 
-import React from "react";
+import React, { Suspense } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft, Sparkles } from "lucide-react";
 import { BLOG_POSTS } from "@/data/blogPosts";
 
-export default function SingleBlogPage() {
+function BlogArticleContent() {
   const params = useParams<{ slug: string }>();
   const post = BLOG_POSTS.find((p) => p.slug === params?.slug) || BLOG_POSTS[0];
 
@@ -53,5 +53,21 @@ export default function SingleBlogPage() {
         </div>
       </article>
     </main>
+  );
+}
+
+export default function SingleBlogPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
+          <div className="bg-white p-8 rounded-3xl border border-amber-200/80 text-xs font-bold text-slate-500">
+            Loading Vedic article...
+          </div>
+        </main>
+      }
+    >
+      <BlogArticleContent />
+    </Suspense>
   );
 }

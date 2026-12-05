@@ -1,3 +1,5 @@
+"use client";
+
 import React from "react";
 import Link from "next/link";
 import { Sparkles } from "lucide-react";
@@ -73,7 +75,7 @@ export default function Footer() {
       </div>
 
       <div className="border-t border-amber-200/70 bg-amber-100/40 py-5 px-4 text-center text-[11px] font-medium text-slate-600">
-        © {new Date().getFullYear()} OnlineKundliMatching.com • Vedic Astrology Calculations via Swiss Ephemeris
+        © 2026 OnlineKundliMatching.com • Vedic Astrology Calculations via Swiss Ephemeris
       </div>
     </footer>
   );
