@@ -115,20 +115,22 @@ function NavbarContent() {
     <>
       {/* Sleek Collapsible Left Tool Rail */}
       <aside
-        className={`hidden md:flex fixed left-3 top-20 bottom-4 z-30 flex-col bg-white/95 backdrop-blur-md border border-amber-200/80 rounded-2xl shadow-sm transition-all duration-200 ${
+        onMouseEnter={() => setExpanded(true)}
+        onMouseLeave={() => setExpanded(false)}
+        className={`hidden md:flex fixed left-3 top-20 bottom-4 z-30 flex-col bg-white/95 dark:bg-[#0D1220]/95 backdrop-blur-md border border-amber-200/80 dark:border-amber-500/20 rounded-2xl shadow-sm transition-all duration-200 ${
           expanded ? "w-56" : "w-14"
         }`}
       >
-        <div className="p-2 border-b border-amber-100 flex items-center justify-between">
+        <div className="p-2 border-b border-amber-100 dark:border-amber-500/15 flex items-center justify-between">
           {expanded && (
-            <span className="text-[11px] font-bold uppercase tracking-wider text-amber-800 pl-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300 pl-2 whitespace-nowrap">
               Vedic Tools
             </span>
           )}
           <button
             type="button"
             onClick={() => setExpanded(!expanded)}
-            className="p-2 rounded-xl hover:bg-amber-50 text-slate-600 mx-auto cursor-pointer"
+            className="p-2 rounded-xl hover:bg-amber-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 mx-auto cursor-pointer"
             title={expanded ? "Collapse Sidebar" : "Expand Tools"}
           >
             {expanded ? <PanelLeftClose className="w-4 h-4" /> : <PanelLeftOpen className="w-4 h-4" />}
@@ -147,7 +149,7 @@ function NavbarContent() {
                 className={`flex items-center gap-3 px-2.5 py-2.5 rounded-xl text-xs font-semibold transition ${
                   active
                     ? "bg-amber-600 text-white font-bold shadow-xs"
-                    : "text-slate-600 hover:bg-amber-50 hover:text-amber-900"
+                    : "text-slate-600 dark:text-slate-300 hover:bg-amber-50 dark:hover:bg-slate-800 hover:text-amber-900 dark:hover:text-white"
                 }`}
               >
                 <Icon className="w-4 h-4 shrink-0" />
