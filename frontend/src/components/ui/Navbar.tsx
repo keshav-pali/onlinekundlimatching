@@ -159,7 +159,7 @@ function NavbarContent() {
       </aside>
 
       {/* Top Clean Sacred-Vedic Header */}
-      <header className="sticky top-0 z-40 bg-[#FDFBF7]/95 backdrop-blur-md border-b border-amber-200/70">
+      <header className="sticky top-0 z-40 bg-[#FDFBF7]/95 dark:bg-[#0B0F1A]/95 backdrop-blur-md border-b border-amber-200/70 dark:border-amber-500/20 transition-colors">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           {/* Brand Logo */}
           <Link href="/" className="flex items-center gap-2.5 shrink-0">
@@ -167,10 +167,10 @@ function NavbarContent() {
               <Sparkles className="w-5 h-5" />
             </div>
             <div>
-              <span className="font-extrabold text-base sm:text-lg tracking-tight text-slate-900 block leading-none">
+              <span className="font-extrabold text-base sm:text-lg tracking-tight text-slate-900 dark:text-white block leading-none">
                 OnlineKundli<span className="text-amber-600">Matching</span>
               </span>
-              <span className="text-[10px] font-medium text-slate-500">
+              <span className="text-[10px] font-medium text-slate-500 dark:text-amber-200/75">
                 Vedic AI & Ephemeris Suite
               </span>
             </div>
@@ -180,16 +180,16 @@ function NavbarContent() {
           <button
             type="button"
             onClick={() => setPeopleOpen(true)}
-            className="hidden sm:flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white hover:bg-amber-50 border border-amber-300/90 text-xs shadow-2xs transition cursor-pointer"
+            className="hidden sm:flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white dark:bg-slate-900 hover:bg-amber-50 dark:hover:bg-slate-800 border border-amber-300/90 dark:border-amber-500/35 text-xs shadow-2xs transition cursor-pointer"
             title="Switch or Add Saved Profile"
           >
             <UserCheck className="w-3.5 h-3.5 text-amber-600" />
-            <span className="font-bold text-slate-900">{profile.name}</span>
-            <span className="text-slate-300">•</span>
-            <span className="text-emerald-700 font-semibold">
+            <span className="font-bold text-slate-900 dark:text-white">{profile.name}</span>
+            <span className="text-slate-300 dark:text-slate-600">•</span>
+            <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
               {kundli.basicDetails.lagna} / {kundli.basicDetails.rashi}
             </span>
-            <span className="ml-1 px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
+            <span className="ml-1 px-1.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 text-[10px] font-bold">
               Switch ({savedPeople.length})
             </span>
           </button>
@@ -199,7 +199,7 @@ function NavbarContent() {
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
-              className="px-3 py-2 rounded-xl bg-white hover:bg-amber-50 border border-slate-200 text-xs text-slate-600 flex items-center gap-2 shadow-2xs cursor-pointer"
+              className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-amber-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-200 flex items-center gap-2 shadow-2xs transition cursor-pointer"
             >
               <Search className="w-3.5 h-3.5 text-amber-600" />
               <span className="hidden lg:inline">Search Tools</span>
@@ -209,7 +209,7 @@ function NavbarContent() {
             <button
               type="button"
               onClick={toggleTheme}
-              className="p-2 rounded-xl bg-white border border-slate-200 hover:bg-amber-50 text-amber-600 cursor-pointer"
+              className="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-amber-50 dark:hover:bg-slate-800 text-amber-600 dark:text-amber-400 transition cursor-pointer"
               title={darkMode ? "Switch to Sacred Ivory Light Mode" : "Switch to Cosmic Dark Mode"}
             >
               {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
@@ -218,7 +218,7 @@ function NavbarContent() {
             <button
               type="button"
               onClick={() => setLang(lang === "EN" ? "HI" : "EN")}
-              className="px-2.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-amber-50 text-xs font-bold text-slate-700 cursor-pointer"
+              className="px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-amber-50 dark:hover:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 transition cursor-pointer"
               title="Switch Language"
             >
               {lang === "EN" ? "EN / हि" : "हिंदी"}
@@ -226,7 +226,7 @@ function NavbarContent() {
 
             <Link
               href="/blog"
-              className="hidden md:inline-flex px-3 py-2 rounded-xl bg-white border border-slate-200 hover:bg-amber-50 text-xs font-bold text-slate-700"
+              className="hidden md:inline-flex px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-amber-50 dark:hover:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 transition"
             >
               Blog
             </Link>
@@ -240,7 +240,7 @@ function NavbarContent() {
 
             <Link
               href="/admin/seo-manager"
-              className="px-2.5 py-2 rounded-xl bg-white border border-slate-200 text-[11px] font-semibold text-slate-600 hover:text-slate-900"
+              className="px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-amber-50 dark:hover:bg-slate-800 text-[11px] font-semibold text-slate-600 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white transition"
             >
               CMS
             </Link>
