@@ -14,3 +14,5 @@ backend/.env
 .DS_Store
 *.log
 *.bak
+__pycache__/
+*.pyc
