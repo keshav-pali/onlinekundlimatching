@@ -13,3 +13,4 @@ frontend/.env.local
 backend/.env
 .DS_Store
 *.log
+*.bak
