@@ -1,41 +1,100 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Clock, TrendingUp, Sparkles } from "lucide-react";
+import { Clock, TrendingUp, Loader2 } from "lucide-react";
 import { useKundli } from "@/context/KundliContext";
 
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001";
+
 const DASHA_SCORES: Record<string, { career: number; love: number; wealth: number; summary: string }> = {
-  Sun: { career: 88, love: 68, wealth: 82, summary: "Leadership, government/authority recognition, and high visibility." },
+  Sun: { career: 88, love: 68, wealth: 82, summary: "Leadership, authority recognition, and strong visibility." },
   Moon: { career: 74, love: 86, wealth: 76, summary: "Emotional fulfillment, travel, public connection, and family harmony." },
-  Mars: { career: 84, love: 64, wealth: 80, summary: "Bold execution, property gains, technical breakthroughs, and high energy." },
+  Mars: { career: 84, love: 64, wealth: 80, summary: "Bold execution, property gains, technical breakthroughs, and drive." },
   Rahu: { career: 90, love: 70, wealth: 92, summary: "Sudden rise, foreign opportunities, unconventional growth, and ambition." },
-  Jupiter: { career: 92, love: 90, wealth: 94, summary: "Golden expansion period: marriage, wisdom, wealth, and dharmic success." },
-  Saturn: { career: 85, love: 66, wealth: 84, summary: "Long-term stability, karmic rewards through discipline, and career authority." },
-  Mercury: { career: 86, love: 78, wealth: 88, summary: "Business growth, communication mastery, analytics, and financial intelligence." },
-  Ketu: { career: 68, love: 62, wealth: 70, summary: "Spiritual awakening, research depth, and detachment from material noise." },
-  Venus: { career: 82, love: 95, wealth: 91, summary: "Romance, marriage, luxury, creative arts, and material comfort." },
+  Jupiter: { career: 92, love: 90, wealth: 94, summary: "Expansion period: marriage, wisdom, wealth, and dharmic growth." },
+  Saturn: { career: 85, love: 66, wealth: 84, summary: "Long-term stability, karmic rewards through discipline, and career structure." },
+  Mercury: { career: 86, love: 78, wealth: 88, summary: "Business growth, communication mastery, analytics, and financial clarity." },
+  Ketu: { career: 68, love: 62, wealth: 70, summary: "Spiritual depth, research focus, and detachment from distractions." },
+  Venus: { career: 82, love: 95, wealth: 91, summary: "Relationships, marriage harmony, luxury, creative arts, and comfort." },
 };
 
-const SEQUENCE = ["Sun", "Moon", "Mars", "Rahu", "Jupiter", "Saturn", "Mercury", "Ketu", "Venus"];
-const YEARS_MAP: Record<string, number> = {
-  Sun: 6, Moon: 10, Mars: 7, Rahu: 18, Jupiter: 16, Saturn: 19, Mercury: 17, Ketu: 7, Venus: 20,
-};
+interface ApiDashaItem {
+  planet: string;
+  startYear: number;
+  endYear: number;
+  durationYears?: number;
+}
 
 export default function LifePredictorPage() {
-  const { kundli } = useKundli();
+  const { profile, kundli } = useKundli();
   const [focusArea, setFocusArea] = useState<"career" | "love" | "wealth">("career");
-  const birthYear = parseInt((kundli.profile.dob || "2000-01-01").split("-")[0], 10) || 2000;
   const [currentYear, setCurrentYear] = useState<number>(2026);
+  const [loadingDasha, setLoadingDasha] = useState(false);
+  const [dashaPeriods, setDashaPeriods] = useState<ApiDashaItem[]>([]);
+
   useEffect(() => {
     setCurrentYear(new Date().getFullYear());
   }, []);
 
-  let cursorYear = birthYear;
-  const timeline = SEQUENCE.map((planet) => {
-    const start = cursorYear;
-    const end = start + YEARS_MAP[planet];
-    cursorYear = end;
-    return { planet, start, end, ...DASHA_SCORES[planet] };
+  useEffect(() => {
+    let active = true;
+    async function loadDasha() {
+      setLoadingDasha(true);
+      try {
+        const res = await fetch(`${API_URL}/api/dasha`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: profile.name,
+            dob: profile.dob,
+            time: profile.time,
+            place: profile.place,
+            latitude: profile.latitude,
+            longitude: profile.longitude,
+            timezone: profile.timezone,
+          }),
+        });
+        if (!res.ok) throw new Error("Failed dasha");
+        const data = await res.json();
+        if (active && Array.isArray(data.mahadasha) && data.mahadasha.length > 0) {
+          setDashaPeriods(data.mahadasha);
+        }
+      } catch {
+        // Fallback timeline if backend is offline
+        const birthYear = parseInt((profile.dob || "1998-08-15").split("-")[0], 10) || 1998;
+        const seq = ["Moon", "Mars", "Rahu", "Jupiter", "Saturn", "Mercury", "Ketu", "Venus", "Sun"];
+        const yrs = [10, 7, 18, 16, 19, 17, 7, 20, 6];
+        let cur = birthYear;
+        const fallback = seq.map((planet, i) => {
+          const startYear = cur;
+          const endYear = startYear + yrs[i];
+          cur = endYear;
+          return { planet, startYear, endYear, durationYears: yrs[i] };
+        });
+        if (active) setDashaPeriods(fallback);
+      } finally {
+        if (active) setLoadingDasha(false);
+      }
+    }
+    loadDasha();
+    return () => {
+      active = false;
+    };
+  }, [profile]);
+
+  const timeline = dashaPeriods.map((d) => {
+    const scores = DASHA_SCORES[d.planet] || {
+      career: 78,
+      love: 78,
+      wealth: 78,
+      summary: "Planetary period bringing steady progression and lessons.",
+    };
+    return {
+      planet: d.planet,
+      start: Math.round(d.startYear),
+      end: Math.round(d.endYear),
+      ...scores,
+    };
   });
 
   return (
@@ -43,7 +102,7 @@ export default function LifePredictorPage() {
       <div className="bg-white p-6 sm:p-8 rounded-3xl border border-amber-200/80 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <span className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 uppercase">
-            <Clock className="w-3.5 h-3.5" /> 120-Year Vimshottari & Transit Graph
+            <Clock className="w-3.5 h-3.5" /> Vimshottari Mahadasha & Transit Graph (:5001)
           </span>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
             {kundli.profile.name}&apos;s Life Predictor Timeline
@@ -69,13 +128,15 @@ export default function LifePredictorPage() {
         </div>
       </div>
 
-      {/* Interactive Timeline Bars */}
       <section className="bg-white p-6 sm:p-8 rounded-3xl border border-amber-200/80 shadow-2xs space-y-5">
         <div className="flex items-center justify-between">
           <h2 className="font-extrabold text-lg text-slate-900 flex items-center gap-2">
             <TrendingUp className="w-5 h-5 text-amber-600" /> Mahadasha Favorability Score ({focusArea.toUpperCase()})
           </h2>
-          <span className="text-xs text-slate-500">Current Year: {currentYear}</span>
+          <span className="text-xs text-slate-500 flex items-center gap-1.5">
+            {loadingDasha && <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-600" />}
+            Current Year: {currentYear}
+          </span>
         </div>
 
         <div className="space-y-4">
@@ -84,7 +145,7 @@ export default function LifePredictorPage() {
             const isActive = currentYear >= item.start && currentYear <= item.end;
             return (
               <div
-                key={item.planet}
+                key={`${item.planet}-${item.start}`}
                 className={`p-4 rounded-2xl border transition ${
                   isActive ? "bg-amber-50/80 border-amber-400 shadow-2xs" : "bg-[#FDFBF7] border-slate-200/80"
                 }`}

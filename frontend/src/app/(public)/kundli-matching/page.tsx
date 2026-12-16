@@ -1,20 +1,67 @@
 "use client";
 
 import React, { useState } from "react";
-import { HeartHandshake, CheckCircle2, AlertTriangle, Sparkles } from "lucide-react";
+import { HeartHandshake, CheckCircle2, AlertTriangle, Sparkles, Loader2 } from "lucide-react";
 import mockMatching from "@/data/mockMatching.json";
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001";
+
+interface AshtakootRow {
+  koot: string;
+  area: string;
+  obtained: number;
+  max: number;
+}
+
+interface MatchingState {
+  totalScore: number;
+  maxScore: number;
+  verdict: string;
+  manglikComparison: {
+    boyManglik: boolean;
+    girlManglik: boolean;
+    compatible: boolean;
+  };
+  ashtakoota: AshtakootRow[];
+}
 
 export default function KundliMatchingPage() {
   const [boy, setBoy] = useState({ name: "Rahul", dob: "1998-08-15", time: "10:30:00", place: "New Delhi, India" });
   const [girl, setGirl] = useState({ name: "Priya", dob: "2000-03-22", time: "14:15:00", place: "Mumbai, India" });
-  const [result, setResult] = useState(mockMatching);
+  const [result, setResult] = useState<MatchingState>(mockMatching as MatchingState);
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
 
-  const handleMatch = (e: React.FormEvent) => {
+  const handleMatch = async (e: React.FormEvent) => {
     e.preventDefault();
-    setResult({ ...mockMatching });
+    setLoading(true);
+    setErrorMsg("");
+    try {
+      const res = await fetch(`${API_URL}/api/matching`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ boy, girl }),
+      });
+      if (!res.ok) throw new Error(`Matching API failed (${res.status})`);
+      const liveData = await res.json();
+      setResult({
+        ...mockMatching,
+        ...liveData,
+        manglikComparison: {
+          ...mockMatching.manglikComparison,
+          ...(liveData.manglikComparison || {}),
+        },
+        ashtakoota: Array.isArray(liveData.ashtakoota) ? liveData.ashtakoota : mockMatching.ashtakoota,
+      });
+    } catch {
+      setErrorMsg("Backend (:5001) se live matching nahi ho paayi — showing fallback comparison.");
+      setResult((prev) => ({ ...prev }));
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const scorePercent = Math.round((result.totalScore / result.maxScore) * 100);
+  const scorePercent = Math.round((result.totalScore / (result.maxScore || 36)) * 100);
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
@@ -28,12 +75,11 @@ export default function KundliMatchingPage() {
         <p className="text-slate-600 text-sm sm:text-base">
           Compare Boy and Girl birth charts across all 8 Vedic Koots (Varna, Vashya, Tara, Yoni, Graha Maitri, Gana, Bhakoot, and Nadi) along with Manglik Dosha check.
         </p>
+        {errorMsg && <p className="text-xs font-semibold text-rose-600 mt-2">{errorMsg}</p>}
       </div>
 
-      {/* Dual Form */}
       <form onSubmit={handleMatch} className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-sm mb-10">
         <div className="grid md:grid-cols-2 gap-8">
-          {/* Boy Details */}
           <div className="space-y-4 p-5 rounded-2xl bg-sky-50/50 border border-sky-100">
             <h2 className="font-bold text-lg text-sky-900 flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-sky-600" /> Boy&apos;s Birth Details
@@ -83,7 +129,6 @@ export default function KundliMatchingPage() {
             </div>
           </div>
 
-          {/* Girl Details */}
           <div className="space-y-4 p-5 rounded-2xl bg-rose-50/50 border border-rose-100">
             <h2 className="font-bold text-lg text-rose-900 flex items-center gap-2">
               <HeartHandshake className="w-4 h-4 text-rose-600" /> Girl&apos;s Birth Details
@@ -137,14 +182,14 @@ export default function KundliMatchingPage() {
         <div className="mt-6 text-center">
           <button
             type="submit"
-            className="px-8 py-3.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm shadow-sm transition cursor-pointer"
+            disabled={loading}
+            className="px-8 py-3.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm shadow-sm transition inline-flex items-center gap-2 cursor-pointer"
           >
-            Match Kundli Now (36 Guna Report)
+            {loading ? <><Loader2 className="w-4 h-4 animate-spin" /> Calculating Milan...</> : "Match Kundli Now (36 Guna Report)"}
           </button>
         </div>
       </form>
 
-      {/* Score Summary & Ashtakoota Table */}
       <div className="grid lg:grid-cols-12 gap-8 items-start">
         <div className="lg:col-span-4 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm text-center space-y-4">
           <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Compatibility Score</span>

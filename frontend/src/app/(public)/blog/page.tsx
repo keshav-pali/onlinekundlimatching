@@ -1,16 +1,58 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { BookOpen, ArrowRight, Search } from "lucide-react";
 import { BLOG_POSTS } from "@/data/blogPosts";
 
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001";
+
+interface BlogCardItem {
+  slug: string;
+  title: string;
+  excerpt: string;
+  category: string;
+  readTime: string;
+}
+
 export default function BlogListPage() {
   const [query, setQuery] = useState("");
   const [cat, setCat] = useState("All");
+  const [cmsPosts, setCmsPosts] = useState<BlogCardItem[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    async function loadCmsBlogs() {
+      try {
+        const res = await fetch(`${API_URL}/api/cms/seo`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!active || !Array.isArray(data.pages)) return;
+        const mapped: BlogCardItem[] = data.pages
+          .filter((p: { slug?: string }) => typeof p.slug === "string" && p.slug.startsWith("/blog/"))
+          .map((p: { slug: string; h1?: string; metaTitle?: string; metaDescription?: string }) => ({
+            slug: p.slug.replace(/^\/blog\//, ""),
+            title: p.h1 || p.metaTitle || "Vedic Guide",
+            excerpt: p.metaDescription || "Read full Vedic astrology article.",
+            category: "Transits",
+            readTime: "4 min read",
+          }));
+        setCmsPosts(mapped);
+      } catch {}
+    }
+    loadCmsBlogs();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const allPosts: BlogCardItem[] = [
+    ...cmsPosts,
+    ...BLOG_POSTS.filter((bp) => !cmsPosts.some((cp) => cp.slug === bp.slug)),
+  ];
 
   const categories = ["All", "Matchmaking", "Dosha & Remedies", "Divisional Charts", "Transits"];
-  const filtered = BLOG_POSTS.filter((post) => {
+  const filtered = allPosts.filter((post) => {
     const matchCat = cat === "All" || post.category === cat;
     const matchQuery =
       post.title.toLowerCase().includes(query.toLowerCase()) ||

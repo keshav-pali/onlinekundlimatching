@@ -17,7 +17,7 @@ export default function SoulAgePage() {
         </span>
         <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-900">Soul Age & Atmakaraka Analyzer</h1>
         <p className="text-xs sm:text-sm text-slate-600">
-          In Jaimini Vedic Astrology, the planet with the highest degree in your chart becomes your <strong>Atmakaraka (King of the Soul)</strong>.
+          Synced with <strong>{kundli.profile.name}&apos;s</strong> live chart: highest-degree planet is your <strong>Atmakaraka (King of the Soul)</strong>.
         </p>
       </div>
 
@@ -34,7 +34,7 @@ export default function SoulAgePage() {
           </span>
         </div>
         <p className="text-sm text-slate-700 leading-relaxed">
-          Placed in <strong>{atmakaraka?.sign}</strong> (House {atmakaraka?.house}, {atmakaraka?.nakshatra} Nakshatra), your soul&apos;s primary karmic lesson revolves around mastering the higher qualities of <strong>{atmakaraka?.name}</strong>—leading others with integrity, wisdom, and selfless service.
+          Placed in <strong>{atmakaraka?.sign}</strong> (House {atmakaraka?.house}, {atmakaraka?.nakshatra} Nakshatra), your soul&apos;s primary karmic lesson revolves around mastering <strong>{atmakaraka?.name}</strong> with integrity and clarity.
         </p>
       </div>
     </main>

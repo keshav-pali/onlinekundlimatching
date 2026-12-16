@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Hash, Sparkles } from "lucide-react";
 import { useKundli } from "@/context/KundliContext";
 
@@ -38,11 +38,16 @@ function reduceRoot(num: number): number {
 }
 
 export default function NumerologyPage() {
-  const { profile } = useKundli();
+  const { profile, kundli } = useKundli();
   const [fullName, setFullName] = useState(profile.name || "Keshav Pal");
   const [dob, setDob] = useState(profile.dob || "2002-10-15");
 
-  const dayPart = parseInt((dob.split("-")[2] || "15"), 10) || 15;
+  useEffect(() => {
+    if (profile.name) setFullName(profile.name);
+    if (profile.dob) setDob(profile.dob);
+  }, [profile.name, profile.dob]);
+
+  const dayPart = parseInt(dob.split("-")[2] || "15", 10) || 15;
   const mulank = reduceRoot(dayPart);
   const bhagyank = reduceRoot(
     dob
@@ -69,6 +74,9 @@ export default function NumerologyPage() {
           <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-900 mt-1">
             Vedic & Chaldean Numerology Calculator
           </h1>
+          <p className="text-xs text-slate-500 mt-1">
+            Synced with active chart: <strong>{kundli.basicDetails.rashi}</strong> Rashi & <strong>{kundli.basicDetails.nakshatra}</strong>
+          </p>
         </div>
 
         <div className="grid sm:grid-cols-2 gap-4">

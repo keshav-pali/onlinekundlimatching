@@ -1,55 +1,41 @@
 "use client";
 
 import React, { useState } from "react";
-import { Moon, Sparkles } from "lucide-react";
+import { Moon, Sparkles, Loader2 } from "lucide-react";
 import { useKundli } from "@/context/KundliContext";
 
-const SYMBOL_INSIGHTS: { keyword: string; meaning: string; remedy: string }[] = [
-  {
-    keyword: "water",
-    meaning: "Flowing water or rivers signify emotional renewal, Chandra (Moon) activation, and upcoming travel or financial liquidity.",
-    remedy: "Offer water to the rising Sun or Moon on Monday for mental clarity.",
-  },
-  {
-    keyword: "temple",
-    meaning: "Seeing a temple, bells, or deity indicates strong Jupiter (9th House Dharma) blessings and resolution of past karmic blocks.",
-    remedy: "Light a ghee lamp on Thursday morning.",
-  },
-  {
-    keyword: "snake",
-    meaning: "Serpents in Swapna Shastra reflect Rahu/Ketu kundalini energy—often pointing to sudden transformation, hidden intuition, or ancestral blessings.",
-    remedy: "Chant 'Om Namah Shivaya' 11 times before sleep.",
-  },
-  {
-    keyword: "fly",
-    meaning: "Flying effortlessly symbolizes Vayu-tattva freedom, rising ambition, and breaking free from current limitations.",
-    remedy: "Feed birds on Wednesday or Saturday morning.",
-  },
-];
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001";
 
 export default function DreamInterpreterPage() {
   const { kundli } = useKundli();
   const [dream, setDream] = useState("");
-  const [analysis, setAnalysis] = useState<{ meaning: string; remedy: string } | null>(null);
+  const [analysis, setAnalysis] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
 
-  const handleInterpret = (e: React.FormEvent) => {
+  const handleInterpret = async (e: React.FormEvent) => {
     e.preventDefault();
     const text = dream.trim();
-    if (!text) return;
+    if (!text || loading) return;
 
-    const lower = text.toLowerCase();
-    const matched = SYMBOL_INSIGHTS.find((s) => lower.includes(s.keyword));
-
-    if (matched) {
-      setAnalysis({
-        meaning: `${matched.meaning} With your natal Moon in ${kundli.basicDetails.rashi} (${kundli.basicDetails.nakshatra}), this dream carries heightened intuitive accuracy over the next 14 days.`,
-        remedy: matched.remedy,
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_URL}/api/ai/chat`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: `Interpret this dream according to Vedic Swapna Shastra, planetary symbolism, and a practical remedy: "${text}"`,
+          kundli,
+        }),
       });
-    } else {
-      setAnalysis({
-        meaning: `Vedic Swapna Shastra Analysis for "${text}": Vivid symbolic dreams reflect heightened Moon & 12th-House subconscious processing. For your ${kundli.basicDetails.lagna} Ascendant and ${kundli.basicDetails.rashi} Moon Sign, this signals inner clarity, release of past stress, and a positive shift within 2 weeks.`,
-        remedy: "Keep a glass of water near your bedside and chant 'Om Somaya Namah' before sleeping.",
-      });
+      if (!res.ok) throw new Error("Failed dream reading");
+      const data = await res.json();
+      setAnalysis(data.reply || "No dream interpretation returned.");
+    } catch {
+      setAnalysis(
+        `Swapna Shastra Note (${kundli.basicDetails.rashi} Moon, ${kundli.basicDetails.nakshatra}): "${text}" reflects active subconscious & 12th-house lunar processing. Keep a calm evening routine and chant a peaceful mantra before sleep.`
+      );
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -57,7 +43,7 @@ export default function DreamInterpreterPage() {
     <main className="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-6">
       <div className="bg-white p-6 sm:p-8 rounded-3xl border border-amber-200/80 shadow-2xs space-y-4">
         <span className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 uppercase">
-          <Moon className="w-3.5 h-3.5" /> Vedic Swapna Shastra & AI
+          <Moon className="w-3.5 h-3.5" /> Vedic Swapna Shastra & AI (:5001)
         </span>
         <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-900">
           AI Dream Interpreter (Swapna Shastra)
@@ -78,9 +64,10 @@ export default function DreamInterpreterPage() {
           />
           <button
             type="submit"
-            className="px-6 py-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer transition"
+            disabled={loading}
+            className="px-6 py-3 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white text-xs font-bold inline-flex items-center gap-2 cursor-pointer transition"
           >
-            Decode Dream Meaning
+            {loading ? <><Loader2 className="w-4 h-4 animate-spin" /> Decoding Dream...</> : "Decode Dream Meaning"}
           </button>
         </form>
       </div>
@@ -90,10 +77,7 @@ export default function DreamInterpreterPage() {
           <div className="flex items-center gap-2 font-extrabold text-amber-800 text-sm">
             <Sparkles className="w-4 h-4" /> Swapna Shastra Interpretation
           </div>
-          <p className="text-sm text-slate-800 leading-relaxed">{analysis.meaning}</p>
-          <div className="p-3.5 rounded-2xl bg-[#FDFBF7] border border-amber-200/70 text-xs text-slate-700">
-            <strong className="text-amber-900">Recommended Vedic Remedy:</strong> {analysis.remedy}
-          </div>
+          <p className="text-sm text-slate-800 leading-relaxed whitespace-pre-line">{analysis}</p>
         </div>
       )}
     </main>

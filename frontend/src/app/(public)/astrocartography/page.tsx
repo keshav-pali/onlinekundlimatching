@@ -21,7 +21,7 @@ export default function AstrocartographyPage() {
         </span>
         <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-900">Astrocartography & Lucky Cities</h1>
         <p className="text-xs sm:text-sm text-slate-600">
-          Best geographic cities aligned with <strong>{kundli.profile.name}&apos;s</strong> {kundli.basicDetails.lagna} Ascendant and beneficial planetary angles.
+          Geographic power lines aligned with <strong>{kundli.profile.name}&apos;s</strong> {kundli.basicDetails.lagna} Ascendant and {kundli.basicDetails.rashi} Moon Sign.
         </p>
       </div>
 

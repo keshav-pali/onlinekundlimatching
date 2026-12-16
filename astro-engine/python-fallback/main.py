@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from pydantic import BaseModel
 import swisseph as swe
-from datetime import datetime
+from datetime import datetime, timedelta
 import pytz
 
 app = FastAPI(title="OnlineKundliMatching Engine")
@@ -49,10 +49,25 @@ def get_julian_day(dob: str, time_str: str, tz_name: str) -> float:
     hour_decimal = dt_utc.hour + dt_utc.minute / 60.0 + dt_utc.second / 3600.0
     return swe.julday(dt_utc.year, dt_utc.month, dt_utc.day, hour_decimal)
 
+def jd_to_local_dt(jd_val: float, tz_name: str) -> datetime:
+    year, month, day, hour_float = swe.revjul(jd_val, swe.GREG_CAL)
+    hours = int(hour_float)
+    rem_min = (hour_float - hours) * 60.0
+    minutes = int(rem_min)
+    seconds = int(round((rem_min - minutes) * 60.0))
+    if seconds == 60:
+        seconds = 0
+        minutes += 1
+    if minutes == 60:
+        minutes = 0
+        hours += 1
+    dt_utc = datetime(year, month, day, tzinfo=pytz.UTC) + timedelta(hours=hours, minutes=minutes, seconds=seconds)
+    return dt_utc.astimezone(pytz.timezone(tz_name))
+
 def get_nakshatra(deg: float):
     nak_len = 360.0 / 27.0
-    idx = int(deg // nak_len)
-    pada = int((deg % nak_len) // (nak_len / 4.0)) + 1
+    idx = int((deg % 360.0) // nak_len)
+    pada = int(((deg % 360.0) % nak_len) // (nak_len / 4.0)) + 1
     return NAKSHATRAS[idx], pada
 
 @app.post("/api/kundli")
@@ -61,8 +76,8 @@ def generate_kundli(data: BirthInput):
     flags = swe.FLG_SWIEPH | swe.FLG_SIDEREAL | swe.FLG_SPEED
 
     # Calculate Ascendant (Lagna)
-    cusps, ascmc = swe.houses_ex(jd, data.latitude, data.longitude, b'P', flags)
-    lagna_deg = ascmc[0]
+    _, ascmc = swe.houses_ex(jd, data.latitude, data.longitude, b'P', flags)
+    lagna_deg = ascmc[0] % 360.0
     lagna_sign_idx = int(lagna_deg // 30)
 
     planet_list = []
@@ -71,7 +86,7 @@ def generate_kundli(data: BirthInput):
 
     for name, pid in PLANETS.items():
         pos, _ = swe.calc_ut(jd, pid, flags)
-        lon = pos[0]
+        lon = pos[0] % 360.0
         speed = pos[3]
         sign_idx = int(lon // 30)
         house = ((sign_idx - lagna_sign_idx) % 12) + 1
@@ -145,7 +160,7 @@ def get_moon_info(b: BirthInput):
     jd = get_julian_day(b.dob, b.time, b.timezone)
     flags = swe.FLG_SWIEPH | swe.FLG_SIDEREAL
     pos, _ = swe.calc_ut(jd, swe.MOON, flags)
-    lon = pos[0]
+    lon = pos[0] % 360.0
     sign_idx = int(lon // 30)
     nak_idx = int(lon // (360.0 / 27.0))
     return lon, sign_idx, nak_idx
@@ -158,12 +173,15 @@ def match_kundli(data: MatchingInput):
     _, g_sign, g_nak = get_moon_info(data.girl)
 
     varna = 1.0 if VARNA_MAP[b_sign] >= VARNA_MAP[g_sign] else 0.0
-    vashya = 2.0 if b_sign == g_sign else 1.0
+    vashya = 2.0 if b_sign == g_sign else (1.0 if abs(VASHYA_MAP[b_sign] - VASHYA_MAP[g_sign]) <= 1 else 0.0)
     tara = 3.0 if ((abs(b_nak - g_nak) % 9) in [0, 2, 4, 6, 8]) else 1.5
     yoni = 4.0 if b_nak == g_nak else 2.0
     maitri = 5.0 if SIGN_LORDS[b_sign] == SIGN_LORDS[g_sign] else 3.0
     gana = 6.0 if GANA_NAK[b_nak] == GANA_NAK[g_nak] else (5.0 if abs(GANA_NAK[b_nak] - GANA_NAK[g_nak]) == 1 else 1.0)
-    bhakoot = 0.0 if ((abs(b_sign - g_sign) + 1) in [2, 6, 8, 12]) else 7.0
+
+    sign_dist = ((g_sign - b_sign) % 12) + 1
+    rev_dist = ((b_sign - g_sign) % 12) + 1
+    bhakoot = 0.0 if (sign_dist in [2, 6, 8, 12] or rev_dist in [2, 6, 8, 12]) else 7.0
     nadi = 0.0 if NADI_NAK[b_nak] == NADI_NAK[g_nak] else 8.0
 
     total = round(varna + vashya + tara + yoni + maitri + gana + bhakoot + nadi, 1)
@@ -190,7 +208,7 @@ def match_kundli(data: MatchingInput):
         }
     }
 
-# --- 2. DAILY PANCHANG ---
+# --- 2. DAILY PANCHANG (REAL SUNRISE / SUNSET / RAHU KAAL / ABHIJIT) ---
 TITHIS = [
     "Shukla Pratipada", "Shukla Dwitiya", "Shukla Tritiya", "Shukla Chaturthi", "Shukla Panchami",
     "Shukla Shashthi", "Shukla Saptami", "Shukla Ashtami", "Shukla Navami", "Shukla Dashami",
@@ -204,6 +222,16 @@ YOGAS = [
     "Ganda", "Vriddhi", "Dhruva", "Vyaghata", "Harshana", "Vajra", "Siddhi", "Vyatipata", "Variyan",
     "Parigha", "Shiva", "Siddha", "Sadhya", "Shubha", "Shukla", "Brahma", "Indra", "Vaidhriti"
 ]
+# 1-based daytime segment (1..8) for Rahu Kaal by weekday (Mon=0 .. Sun=6)
+RAHU_SEGMENT = {
+    0: 2, # Monday: 2nd segment
+    1: 7, # Tuesday: 7th segment
+    2: 5, # Wednesday: 5th segment
+    3: 6, # Thursday: 6th segment
+    4: 4, # Friday: 4th segment
+    5: 3, # Saturday: 3rd segment
+    6: 8, # Sunday: 8th segment
+}
 
 class PanchangInput(BaseModel):
     date: str         # YYYY-MM-DD
@@ -212,17 +240,94 @@ class PanchangInput(BaseModel):
     longitude: float
     timezone: str = "Asia/Kolkata"
 
+def _fmt_min_to_ampm(minutes_from_midnight: int) -> str:
+    mins = minutes_from_midnight % (24 * 60)
+    h24 = mins // 60
+    m = mins % 60
+    ampm = "AM" if h24 < 12 else "PM"
+    h12 = h24 % 12
+    if h12 == 0:
+        h12 = 12
+    return f"{h12:02d}:{m:02d} {ampm}"
+
+RAHU_SLOT_BY_WEEKDAY = {
+    0: 2,  # Monday
+    1: 7,  # Tuesday
+    2: 5,  # Wednesday
+    3: 6,  # Thursday
+    4: 4,  # Friday
+    5: 3,  # Saturday
+    6: 8,  # Sunday
+}
+
+def _fmt_mins_ampm(total_mins: int) -> str:
+    mins = total_mins % (24 * 60)
+    h24 = mins // 60
+    m = mins % 60
+    ampm = "AM" if h24 < 12 else "PM"
+    h12 = h24 % 12
+    if h12 == 0:
+        h12 = 12
+    return f"{h12:02d}:{m:02d} {ampm}"
+
+def calc_sunrise_sunset(date_str: str, lat: float, lon: float, tz_name: str):
+    local_tz = pytz.timezone(tz_name)
+    dt_midnight_local = local_tz.localize(datetime.strptime(f"{date_str} 00:00:00", "%Y-%m-%d %H:%M:%S"))
+    dt_midnight_utc = dt_midnight_local.astimezone(pytz.UTC)
+    jd_start = swe.julday(
+        dt_midnight_utc.year,
+        dt_midnight_utc.month,
+        dt_midnight_utc.day,
+        dt_midnight_utc.hour + dt_midnight_utc.minute / 60.0 + dt_midnight_utc.second / 3600.0,
+    )
+
+    geopos = (lon, lat, 0.0)
+    flags = swe.FLG_SWIEPH
+
+    rise_res = swe.rise_trans(jd_start, swe.SUN, swe.CALC_RISE | swe.BIT_DISC_CENTER, geopos, 0.0, 1013.25, flags)
+    set_res = swe.rise_trans(rise_res[1][0], swe.SUN, swe.CALC_SET | swe.BIT_DISC_CENTER, geopos, 0.0, 1013.25, flags)
+
+    sunrise_dt = jd_to_local_dt(rise_res[1][0], tz_name)
+    sunset_dt = jd_to_local_dt(set_res[1][0], tz_name)
+
+    rise_mins = sunrise_dt.hour * 60 + sunrise_dt.minute + (1 if sunrise_dt.second >= 30 else 0)
+    set_mins = sunset_dt.hour * 60 + sunset_dt.minute + (1 if sunset_dt.second >= 30 else 0)
+    if set_mins <= rise_mins:
+        set_mins += 24 * 60
+
+    day_span = set_mins - rise_mins
+    eighth = day_span / 8.0
+    weekday_idx = datetime.strptime(date_str, "%Y-%m-%d").weekday()
+    rk_idx = RAHU_SEGMENT[weekday_idx] - 1
+
+    rk_start = int(round(rise_mins + eighth * rk_idx))
+    rk_end = int(round(rise_mins + eighth * (rk_idx + 1)))
+
+    mid_mins = rise_mins + (day_span / 2.0)
+    abh_start = int(round(mid_mins - 24))
+    abh_end = int(round(mid_mins + 24))
+
+    return (
+        _fmt_mins_ampm(rise_mins),
+        _fmt_mins_ampm(set_mins),
+        f"{_fmt_mins_ampm(rk_start)} - {_fmt_mins_ampm(rk_end)}",
+        f"{_fmt_mins_ampm(abh_start)} - {_fmt_mins_ampm(abh_end)}",
+        rise_res[1][0],
+    )
+
 @app.post("/api/panchang")
 def get_panchang(data: PanchangInput):
-    jd = get_julian_day(data.date, "06:00:00", data.timezone)
+    sunrise_str, sunset_str, rahu_str, abhijit_str, sunrise_jd = calc_sunrise_sunset(
+        data.date, data.latitude, data.longitude, data.timezone
+    )
     flags = swe.FLG_SWIEPH | swe.FLG_SIDEREAL
-    sun_lon = swe.calc_ut(jd, swe.SUN, flags)[0][0]
-    moon_lon = swe.calc_ut(jd, swe.MOON, flags)[0][0]
+    sun_lon = swe.calc_ut(sunrise_jd, swe.SUN, flags)[0][0] % 360.0
+    moon_lon = swe.calc_ut(sunrise_jd, swe.MOON, flags)[0][0] % 360.0
 
-    diff = (moon_lon - sun_lon) % 360
-    tithi_idx = int(diff // 12)
+    diff = (moon_lon - sun_lon) % 360.0
+    tithi_idx = int(diff // 12.0) % len(TITHIS)
     nak_name, nak_pada = get_nakshatra(moon_lon)
-    yoga_idx = int(((sun_lon + moon_lon) % 360) // (360.0 / 27.0))
+    yoga_idx = int(((sun_lon + moon_lon) % 360.0) // (360.0 / 27.0)) % len(YOGAS)
     weekday = datetime.strptime(data.date, "%Y-%m-%d").strftime("%A")
 
     return {
@@ -234,17 +339,11 @@ def get_panchang(data: PanchangInput):
         "paksha": "Shukla Paksha" if tithi_idx < 15 else "Krishna Paksha",
         "nakshatra": f"{nak_name} (Pada {nak_pada})",
         "yoga": YOGAS[yoga_idx],
-        "sunrise": "06:48 AM",
-        "sunset": "05:32 PM",
-        "rahuKaal": "09:29 AM - 10:50 AM",
-        "abhijitMuhurat": "11:49 AM - 12:32 PM"
+        "sunrise": sunrise_str,
+        "sunset": sunset_str,
+        "rahuKaal": rahu_str,
+        "abhijitMuhurat": abhijit_str,
     }
-
-# --- 3. VIMSHOTTARI MAHADASHA ---
-DASHA_ORDER = [
-    ("Ketu", 7), ("Venus", 20), ("Sun", 6), ("Moon", 10), ("Mars", 7),
-    ("Rahu", 18), ("Jupiter", 16), ("Saturn", 19), ("Mercury", 17)
-]
 
 @app.post("/api/dasha")
 def get_dasha(data: BirthInput):
@@ -253,19 +352,20 @@ def get_dasha(data: BirthInput):
     rem_fraction = 1.0 - ((moon_lon % nak_len) / nak_len)
 
     start_lord_idx = nak_idx % 9
-    birth_year = int(data.dob.split("-")[0])
-    current_year = float(birth_year)
+    dt_birth = datetime.strptime(data.dob, "%Y-%m-%d")
+    start_decimal_year = dt_birth.year + ((dt_birth.timetuple().tm_yday - 1) / 365.25)
+    current_year = start_decimal_year
     timeline = []
 
     for i in range(9):
         lord, years = DASHA_ORDER[(start_lord_idx + i) % 9]
         duration = round(years * rem_fraction, 2) if i == 0 else float(years)
-        end_year = round(current_year + duration, 1)
+        end_year = round(current_year + duration, 2)
         timeline.append({
             "planet": lord,
             "durationYears": duration,
-            "startYear": int(current_year),
-            "endYear": int(end_year)
+            "startYear": round(current_year, 2),
+            "endYear": end_year
         })
         current_year = end_year
 

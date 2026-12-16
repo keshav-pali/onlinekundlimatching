@@ -22,7 +22,7 @@ export default function FindMatchPage() {
         </span>
         <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-900">Ideal Partner Compatibility Finder</h1>
         <p className="text-xs sm:text-sm text-slate-600">
-          Top compatible Moon Signs & Nakshatras for <strong>{kundli.profile.name}</strong> ({kundli.basicDetails.rashi} Rashi, {kundli.basicDetails.nakshatra}).
+          Compatible Moon Signs & Nakshatras for <strong>{kundli.profile.name}</strong> ({kundli.basicDetails.rashi} Rashi, {kundli.basicDetails.nakshatra}).
         </p>
       </div>
 

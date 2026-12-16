@@ -1,14 +1,55 @@
 "use client";
 
-import React, { Suspense } from "react";
+import React, { Suspense, useState, useEffect } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft, Sparkles } from "lucide-react";
 import { BLOG_POSTS } from "@/data/blogPosts";
 
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001";
+
 function BlogArticleContent() {
   const params = useParams<{ slug: string }>();
-  const post = BLOG_POSTS.find((p) => p.slug === params?.slug) || BLOG_POSTS[0];
+  const slugParam = params?.slug || "";
+  const staticPost = BLOG_POSTS.find((p) => p.slug === slugParam);
+
+  const [cmsArticle, setCmsArticle] = useState<{
+    title: string;
+    category: string;
+    readTime: string;
+    content: string[];
+  } | null>(null);
+
+  useEffect(() => {
+    if (staticPost || !slugParam) return;
+    let active = true;
+    async function loadSingleCms() {
+      try {
+        const res = await fetch(`${API_URL}/api/cms/seo/blog%2F${encodeURIComponent(slugParam)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const p = data.page;
+        if (active && p) {
+          const paragraphs = String(p.content || p.metaDescription || "")
+            .split(/\n+/)
+            .map((s) => s.trim())
+            .filter(Boolean);
+          setCmsArticle({
+            title: p.h1 || p.metaTitle || slugParam,
+            category: "Transits",
+            readTime: "4 min read",
+            content: paragraphs.length > 0 ? paragraphs : ["Vedic astrology article."],
+          });
+        }
+      } catch {}
+    }
+    loadSingleCms();
+    return () => {
+      active = false;
+    };
+  }, [slugParam, staticPost]);
+
+  const post = staticPost || cmsArticle || BLOG_POSTS[0];
 
   return (
     <main className="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-6">

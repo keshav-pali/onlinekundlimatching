@@ -1,34 +1,73 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { Calendar, Sun, AlertCircle, Sparkles, Loader2 } from "lucide-react";
 import mockPanchang from "@/data/mockPanchang.json";
+import { useKundli } from "@/context/KundliContext";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001";
+
+interface PanchangState {
+  date: string;
+  place: string;
+  vara: string;
+  paksha: string;
+  tithi: string;
+  nakshatra: string;
+  yoga: string;
+  sunrise: string;
+  sunset: string;
+  rahuKaal: string;
+  abhijitMuhurat: string;
+}
 
 export default function PanchangPage() {
+  const { profile } = useKundli();
   const [date, setDate] = useState(mockPanchang.date);
-  const [place, setPlace] = useState(mockPanchang.place);
-  const [panchang, setPanchang] = useState(mockPanchang);
+  const [place, setPlace] = useState(profile.place || mockPanchang.place);
+  const [panchang, setPanchang] = useState<PanchangState>(mockPanchang as PanchangState);
   const [loading, setLoading] = useState(false);
+  const [statusNote, setStatusNote] = useState<string>("");
 
-  const handleUpdate = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const fetchPanchang = useCallback(async (targetDate: string, targetPlace: string) => {
     setLoading(true);
+    setStatusNote("");
     try {
       const res = await fetch(`${API_URL}/api/panchang`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ date, place }),
+        body: JSON.stringify({
+          date: targetDate,
+          place: targetPlace,
+          latitude: profile.latitude,
+          longitude: profile.longitude,
+          timezone: profile.timezone || "Asia/Kolkata",
+        }),
       });
-      if (!res.ok) throw new Error("API failed");
+      if (!res.ok) throw new Error(`API failed (${res.status})`);
       const liveData = await res.json();
-      setPanchang(liveData);
+      setPanchang({
+        ...mockPanchang,
+        ...liveData,
+        date: liveData.date || targetDate,
+        place: liveData.place || targetPlace,
+      });
+      setStatusNote("Live Swiss Ephemeris Panchang (:5001)");
     } catch {
-      setPanchang({ ...panchang, date, place });
+      setPanchang((prev) => ({ ...prev, date: targetDate, place: targetPlace }));
+      setStatusNote("Backend (:5001) reachable nahi tha — showing cached/default Panchang.");
     } finally {
       setLoading(false);
     }
+  }, [profile.latitude, profile.longitude, profile.timezone]);
+
+  useEffect(() => {
+    fetchPanchang(date, place);
+  }, [fetchPanchang]);
+
+  const handleUpdate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await fetchPanchang(date, place);
   };
 
   return (
@@ -43,6 +82,9 @@ export default function PanchangPage() {
         <p className="text-slate-600 text-sm">
           Check daily Tithi, Nakshatra, Yoga, Sunrise/Sunset timings, Abhijit Muhurat, and Rahu Kaal.
         </p>
+        {statusNote && (
+          <p className="text-xs font-medium text-emerald-700 mt-2">{statusNote}</p>
+        )}
       </div>
 
       <form onSubmit={handleUpdate} className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm mb-8 flex flex-col sm:flex-row gap-4 items-end">
